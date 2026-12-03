@@ -113,29 +113,6 @@
     box-shadow: 0 0 0 3px rgba(47, 107, 255, .12);
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    font-size: 13px;
-  }
-
-  .row label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--muted);
-    cursor: pointer;
-  }
-
-  .row a {
-    color: var(--primary);
-    text-decoration: none;
-  }
-
-  .row a:hover { text-decoration: underline; }
-
   .submit {
     width: 100%;
     padding: 12px;
@@ -215,13 +192,8 @@
       <label for="login-password">密码</label>
       <input id="login-password" type="password" placeholder="请输入密码" autocomplete="current-password">
     </div>
-    <div class="row">
-      <label><input type="checkbox" id="remember"> 记住我</label>
-      <a href="#" onclick="toast('演示页面：暂未接入找回密码'); return false;">忘记密码？</a>
-    </div>
     <button type="submit" class="submit">登录</button>
     <p class="switch">还没有账号？<button type="button" data-goto="register">立即注册</button></p>
-    <p class="switch"><a href="public-links.html">浏览公开短链和热度榜</a></p>
   </form>
 
   <!-- 注册表单 -->
@@ -279,7 +251,7 @@
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
 
-  const API = 'http://localhost:11114';
+  const API = window.location.origin;
 
   async function postJSON(path, payload) {
     let response;
@@ -290,7 +262,7 @@
         body: JSON.stringify(payload)
       });
     } catch (error) {
-      throw new Error('无法连接后端，请确认服务已启动（端口 11114）');
+      throw new Error(`无法连接后端，请确认服务已启动（${API}）`);
     }
 
     let data;
@@ -325,8 +297,7 @@
 
       localStorage.removeItem('token');
       sessionStorage.removeItem('token');
-      var storage = document.getElementById('remember').checked ? localStorage : sessionStorage;
-      storage.setItem('token', data.token);
+      sessionStorage.setItem('token', data.token);
       window.location.assign(new URL('links.html', window.location.href).href);
     } catch (error) {
       toast(error.message || '登录失败', true);

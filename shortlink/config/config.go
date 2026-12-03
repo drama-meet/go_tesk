@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/spf13/viper"
@@ -36,6 +37,20 @@ func LoadConfig() (*Config, error) {
 	v.SetConfigType("yaml")
 	v.AddConfigPath("config")
 	v.AutomaticEnv() //允许环境变量覆盖
+
+	//让容器用环境变量覆盖敏感配置
+	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	for _, key := range []string{
+		"server.port",
+		"database.dsn",
+		"quota.daily_create_limit",
+		"auth.jwt_secret",
+		"auth.token_ttl_hour",
+	} {
+		if err := v.BindEnv(key); err != nil {
+			return nil, fmt.Errorf("绑定环境变量 %s 失败：%w", key, err)
+		}
+	}
 
 	//设置非须保密的默认值
 	v.SetDefault("quota.daily_create_limit", 10)

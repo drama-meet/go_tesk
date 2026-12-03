@@ -43,6 +43,11 @@ func main() {
 	if err := db.AutoMigrate(&model.User{}, &model.Link{}); err != nil {
 		log.Fatalf("自动迁移数据库表结构失败：%v", err)
 	}
+	if db.Migrator().HasColumn(&model.Link{}, "comment_public") {
+		if err := db.Migrator().DropColumn(&model.Link{}, "comment_public"); err != nil {
+			log.Fatalf("删除公开备注字段失败：%v", err)
+		}
+	}
 
 	//注册路由
 	r := gin.Default()
@@ -69,10 +74,6 @@ func main() {
 	r.GET("/links.html", func(c *gin.Context) {
 		c.File("links.html")
 	})
-	r.GET("/public-links.html", func(c *gin.Context) {
-		c.File("public-links.html")
-	})
-
 	//创建用户&登录&创建短链
 	jwtManager := pkg.NewJWTManager(cfg.Auth.Secret, cfg.TokenTTL())
 	userStore := store.NewUserStore(db)
@@ -84,7 +85,6 @@ func main() {
 	r.POST("/login", userHandler.Login)
 
 	r.GET("/s/:code", linkHandler.Redirect)
-	r.GET("/public/links", linkHandler.PublicList)
 
 	//将需要登录后才能访问的接口放在一个分组中
 	group := r.Group("/")

@@ -87,10 +87,10 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	//确保用户不存在
+	//确保用户存在
 	u, err := h.user.FindUser(req.Username)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "用户名密码错误"})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "用户名不存在"})
 		return
 	}
 

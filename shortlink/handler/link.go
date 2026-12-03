@@ -26,9 +26,8 @@ func NewLinkHandler(links *store.LinkStore, quota *service.QuotaService) *LinkHa
 }
 
 type creasteReq struct {
-	URL           string `json:"url" binding:"required"`
-	Comment       string `json:"comment" binding:"max=500"`
-	CommentPublic bool   `json:"comment_public"`
+	URL     string `json:"url" binding:"required"`
+	Comment string `json:"comment" binding:"max=500"`
 }
 
 func (h *LinkHandler) Create(c *gin.Context) {
@@ -71,11 +70,10 @@ func (h *LinkHandler) Create(c *gin.Context) {
 
 	//入库
 	l := &model.Link{
-		UserID:        uid,
-		Code:          code,
-		LongUrl:       req.URL,
-		Comment:       req.Comment,
-		CommentPublic: req.CommentPublic,
+		UserID:  uid,
+		Code:    code,
+		LongUrl: req.URL,
+		Comment: req.Comment,
 	}
 	if err := h.links.Create(l); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器错误"})
@@ -140,21 +138,12 @@ func (h *LinkHandler) List(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "未登录"})
 		return
 	}
-	links, err := h.links.ListByUser(uid)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器错误"})
+	sort := c.DefaultQuery("sort", "created_at")
+	if sort != "created_at" && sort != "clicks" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "排序方式不合法"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"items": links, "total": len(links)})
-}
-
-// 搜索和热门短链的接口
-func (h *LinkHandler) PublicList(c *gin.Context) {
-	limit := 100
-	if c.Query("sort") == "popular" {
-		limit = 10
-	}
-	links, err := h.links.SearchPublic(c.Query("q"), c.Query("sort") == "popular", limit)
+	links, err := h.links.ListByUser(uid, sort)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "服务器错误"})
 		return
